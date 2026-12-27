@@ -1,0 +1,577 @@
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amssymb,amsthm,mathtools}
+\usepackage[margin=1.15in]{geometry}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\newcommand{\Qbar}{\overline{\mathbb{Q}}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\E}{\mathbf{E}}
+\newcommand{\Gm}{\mathbb{G}_{\mathrm{m}}}
+\newcommand{\Ga}{\mathbb{G}_{\mathrm{a}}}
+\newcommand{\GL}{\mathrm{GL}}
+\newcommand{\Sp}{\mathrm{Sp}}
+\providecommand{\SO}{\mathrm{SO}}
+\newcommand{\SL}{\mathrm{SL}}
+\newcommand{\Oo}{\mathcal{O}}
+\newcommand{\Frac}{\operatorname{Frac}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\T}{\mathsf{T}}
+% the name of the Lean theorem that proves a statement
+\makeatletter
+\def\UrlBreaks{\do\.\do\_}
+\def\UrlFont{\ttfamily\footnotesize}
+\newcommand{\lean}[1]{\textnormal{\footnotesize[\def\lean@sep{}\@for\lean@n:=#1\do{\lean@sep
+  \expandafter\nolinkurl\expandafter{\lean@n}\def\lean@sep{, }}]}}
+\makeatother
+
+\newcommand{\repository}{The Lean files are at \url{https://github.com/carlok/e-values-lean}, commit \texttt{4f1f84d}, tag \texttt{v1.0}. After
+\texttt{lake exe cache get}, which fetches Mathlib, the command \texttt{lake build} compiles them, and \texttt{sh tools/check.sh} prints the axioms of the
+theorems cited here.}
+
+\title[Factorisation of values of $E$-functions, checked in Lean]{Factorisation in the ring of values of
+\texorpdfstring{$E$}{E}-functions: a proof checked in Lean}
+\author{Carlo Perassi}
+\date{December 2026}
+\subjclass[2020]{Primary 11J91; Secondary 13F15, 20G15, 68V20}
+\keywords{$E$-functions, Bessel function, prime elements, factorisation, linear algebraic groups, Lean}
+
+\emergencystretch=6em
+\begin{document}
+
+\begin{abstract}
+Let $\E$ be the ring of values at algebraic points of $E$-functions in the strict sense. We prove that $\E$ is a directed union of
+coordinate rings of connected linear algebraic groups along surjective homomorphisms, that it is integrally closed and coherent, and
+that every non-zero element of $\E$ is, uniquely up to units, a product $\theta\eta$ of an exponential sum
+$\theta=\sum_jc_je^{\beta_j}$ with algebraic $c_j,\beta_j$ and an element $\eta$ that no exponential sum divides, except the units; such an
+$\eta$ has only finitely many divisors up to units. We also show that $aJ_0(\alpha)+bJ_0'(\alpha)+\xi$ is a prime element of $\E$ for
+algebraic $\alpha\ne0$, algebraic $a,b$ that are not both zero, and every exponential sum $\xi$; in particular $J_0(1)$ is a prime
+element. Every numbered statement of this paper is proved in Lean~4, without hypotheses and with the three standard axioms. This includes
+the theorems of André and of Beukers that are needed, and the description of the units of $\E$ conjectured by Rivoal and Roques and by
+Fischler and Rivoal; the Lean proofs of these three come from a library published by Hatsuwr. The proofs and the text were written by an AI system; see
+Section~\ref{sec:ai}.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+\subsection{The ring}
+Let $\Qbar$ be the field of algebraic numbers in $\C$; we also write $k$ for it. An \emph{$E$-function}, in the strict sense, is an entire
+function $f(z)=\sum_{n\ge0}a_nz^n/n!$ with $a_n\in\Qbar$ such that
+\begin{itemize}
+\item $f$ satisfies a linear differential equation $\sum_{i=0}^mp_i(z)f^{(i)}(z)=0$ with $p_i\in\Qbar[z]$, not all zero;
+\item there is $C\ge1$ such that $|\sigma(a_n)|\le C^{n+1}$ for all $n$ and all embeddings $\sigma\colon\Qbar\to\C$, and there are
+integers $d_n$ with $1\le d_n\le C^{n+1}$ such that $d_na_0,\dots,d_na_n$ are algebraic integers.
+\end{itemize}
+Let $\E$ be the set of values $f(\alpha)$ of $E$-functions at algebraic points $\alpha$. It is a countable subring of $\C$ that contains
+$\Qbar$. The numbers $\alpha e^\beta$ with $\alpha,\beta\in\Qbar$, $\alpha\ne0$, are units of $\E$, and Fischler and Rivoal, after Rivoal and
+Roques \cite{RR15}, conjecture that there are no others \cite[Conj.~1.2]{FR26}. They proved that $\E$ is neither
+noetherian nor factorial and that $J_0(1)$ is not a unit \cite[Th.~1.1]{FR26}, and asked how the elements of $\E$ factor \cite[\S6]{FR26}. This paper is about that question.
+
+\subsection{Results}
+A linear algebraic group $G$ over $k$ is given by its coordinate ring $\Oo(G)$, and a homomorphism $G'\to G$ is
+surjective exactly when $\Oo(G)\to\Oo(G')$ is injective.
+
+\begin{theorem}\label{thm:A}
+\begin{enumerate}
+\item[(a)] $\E$ is the union of a directed family of subrings $V_i$, each isomorphic to the coordinate ring of a connected linear
+algebraic group $G_i$ over $\Qbar$, such that every inclusion $V_i\subset V_j$ is the comorphism of a surjective homomorphism $G_j\to G_i$.
+\lean{Paper.tower}
+\item[(b)] $\E$ is integrally closed. \lean{Paper.isIntegrallyClosed}
+\item[(c)] $\E$ is coherent: its finitely generated ideals are finitely presented. \lean{Paper.coherent}
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[\cite{Hats26}, see also \cite{LF26}]\label{thm:units}
+The units of $\E$ are the numbers $\alpha e^\beta$ with $\alpha,\beta\in\Qbar$ and $\alpha\ne0$. \lean{Paper.isUnit_iff}
+\end{theorem}
+
+This is the main theorem of Hatsuwr's library \cite{Hats26}. Fraccaro and LaPierre \cite{LF26} announce it for Siegel's wider class of
+$E$-functions as well. Neither work has been refereed, as far as we know. The Lean proof in \cite{Hats26} is among the files that we compiled and checked (Section~\ref{sec:lean}).
+
+For a ring $R$ we write $k[R^\times]$ for the subring generated by the units, which for a $k$-algebra is the span of the units. By
+Theorem~\ref{thm:units} $k[\E^\times]$ is the ring of the exponential sums $\sum_jc_je^{\beta_j}$ with $c_j,\beta_j\in\Qbar$. \lean{Paper.mem_unitSpan_iff}
+The proofs of the other theorems do not use Theorem~\ref{thm:units}; it only makes them explicit.
+
+\begin{definition}\label{def:nontoric}
+A non-zero element $\eta$ of a domain $R$ is \emph{non-toric} if every element of $k[R^\times]$ that divides $\eta$ is a unit. \lean{NonToric}
+\end{definition}
+
+\begin{theorem}\label{thm:B}
+\begin{enumerate}
+\item[(a)] Every non-zero $x\in\E$ is a product $x=\theta\eta$ of an exponential sum $\theta$ and a non-toric element $\eta$, and $\theta$ and $\eta$ are
+unique up to units. \lean{Paper.exists_decomposition,Paper.decomposition_unique}
+\item[(b)] Products of non-toric elements are non-toric, and every divisor in $\E$ of a non-zero exponential sum is an exponential sum.
+\lean{Paper.nonToric_mul,Paper.mem_unitSpan_of_dvd}
+\item[(c)] A non-toric element has only finitely many divisors up to units, and the number of factors in its factorisations into
+non-units is bounded. If it is not a unit, it is a product of irreducible elements.
+\lean{Paper.finite_divisors,Paper.exists_length_bound,Paper.exists_irreducible_factors}
+\end{enumerate}
+\end{theorem}
+
+So the arbitrarily long factorisations in $\E$, such as $e-1=\prod_{\zeta^n=1}(e^{1/n}-\zeta)$, which is used in
+\cite{FR26}, take place among the exponential sums. Part (b) extends \cite[Cor.~3.2]{FR26}, in which the divisor is a
+quotient of two exponential sums; our proof is different and uses the structure of Theorem~\ref{thm:A}. In the language of factorisation theory, the non-zero exponential sums form a splitting
+multiplicative set (see \cite{AAZ92,DG25}) \lean{Paper.mul_dvd_of_nonToric}, and by (c) the divisor-closed monoid of the non-toric elements has the finite and the bounded factorisation property.
+
+\medskip
+\noindent\emph{The question of Fischler and Rivoal.} Following Ritt, they call an element of $\E$ \emph{simple} if it is a non-zero non-unit
+$e^\alpha P(e^\beta)$ with $\alpha,\beta\in\Qbar$ and $P\in\Qbar[X]$; its support is $\Q\beta$. They ask whether every non-zero
+element of $\E$ is, uniquely up to units, a product of irreducible elements and of simple elements with pairwise distinct supports
+\cite[\S6]{FR26}. For exponential polynomials $\sum_jc_je^{\beta_jx}$ this is a theorem of Ritt \cite{Ritt27}, and by the theorem of Lindemann and Weierstrass it
+carries over to exponential sums. By (b) an exponential sum that is irreducible among the exponential
+sums is irreducible in $\E$, so Ritt's theorem for $\theta$ and (c) for $\eta$ show that every non-zero element of $\E$ is such a product.
+For the same reasons the product is unique for all elements if and only if non-toric elements factor uniquely into irreducible ones. We do not know
+whether they do. Ritt's theorem has not been formalised, so this paragraph is not part of the formal proof.
+\medskip
+
+\begin{theorem}\label{thm:C}
+Let $\alpha,a,b\in\Qbar$ with $\alpha\ne0$ and $(a,b)\ne(0,0)$.
+\begin{enumerate}
+\item[(a)] For every exponential sum $\xi$ the number $aJ_0(\alpha)+bJ_0'(\alpha)+\xi$ is a prime element of $\E$.
+\lean{Paper.prime_J0_deriv_add,Paper.prime_J0_deriv_add_exp}
+\item[(b)] In particular $J_0(\alpha)$, $J_0'(\alpha)$ and $J_0(\alpha)-\beta$ are prime elements of $\E$ for every $\beta\in\Qbar$, and so is $J_0(1)$.
+\lean{Paper.prime_J0_one}
+\end{enumerate}
+\end{theorem}
+
+A prime element is meant in the sense of rings: it is not zero, not a unit, and if it divides a product it divides a factor. Here
+$J_0(z)=\sum_{m\ge0}(-1)^m(z/2)^{2m}/m!^2$ is the Bessel function of order $0$.
+
+\subsection{What is checked, and by what}
+The names in brackets are those of the theorems in the Lean files, in the namespace \texttt{EValues} unless they begin with
+\texttt{StrictEUnit}, the namespace of Hatsuwr's library. Every numbered theorem,
+proposition and lemma below has such a name. Lean checks that the proof is correct. It does not check that the
+statement in the file says what the statement here says; for that, a reader has to compare the two, and Section~\ref{sec:lean} lists the
+definitions this takes. The proofs in this paper follow the ones in the files and leave out what is routine.
+
+\subsection{Sources}
+In substance Theorem~\ref{thm:A}(a) follows from André's theory of solution algebras \cite{And14} combined with Beukers' form of the theorem of
+Siegel and Shidlovskii \cite{Beu06}. The input for the formal proof is Hatsuwr's library \cite{Hats26}. Apart from the case \cite[Cor.~3.2]{FR26} of Theorem~\ref{thm:B}(b), we have not found
+Theorems~\ref{thm:B} and~\ref{thm:C} in the literature we read.
+
+\section{Towers of groups}\label{sec:tower}
+
+In Sections~\ref{sec:tower}--\ref{sec:primes} $k$ is any algebraically closed field of characteristic $0$ and $E$ a domain that contains $k$.
+
+\begin{definition}\label{def:tower}
+A \emph{tower} for $E$ is a directed ordered set $I$, a finitely generated commutative Hopf algebra $O_i$ over $k$ for every $i\in I$, injective
+homomorphisms of $k$-algebras $O_i\to E$ whose images cover $E$, and for $i\le j$ a homomorphism of Hopf algebras $O_i\to O_j$ compatible
+with the maps to $E$. \lean{HopfTower}
+\end{definition}
+
+So $O_i=\Oo(G_i)$ for a linear algebraic group $G_i$, connected because $O_i$ is a domain \lean{HopfTower.isDomain}, and $G_j\to G_i$ is surjective for $i\le j$. We identify $O_i$ with its
+image. If $O_i\subset O_j$ holds in $E$, the inclusion is a homomorphism of Hopf algebras even if $i\not\le j$, as one sees in a level above both. \lean{HopfTower.comul_of_incl}
+Theorem~\ref{thm:A}(a) says that $\E$ has a tower; it is proved in Section~\ref{sec:evalues}. A tower for $E$ amounts to a structure of commutative Hopf algebra on $E$, since
+every commutative Hopf algebra is the directed union of its finitely generated Hopf subalgebras \cite[\S3.3]{Wat79}. The structure on $\E$ depends on choices.
+
+\begin{proposition}\label{prop:flat}
+Let $E$ have a tower.
+\begin{enumerate}
+\item[(a)] $E$ is faithfully flat over every $O_i$. In particular, if $x,y\in O_i$ and $x$ divides $y$ in $E$, then $x$ divides $y$ in $O_i$, and
+an element of $O_i$ that is a unit of $E$ is a unit of $O_i$. \lean{HopfTower.faithfullyFlat_incl,HopfTower.dvd_of_incl_dvd,HopfTower.isUnit_of_isUnit_incl}
+\item[(b)] $E$ is integrally closed and coherent. \lean{HopfTower.isIntegrallyClosed,HopfTower.finitePresentation_of_fg}
+\item[(c)] An element $x\in O_i$ that is prime in $O_j$ for every $j\ge i$ is prime in $E$. \lean{HopfTower.prime_incl}
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+An injective homomorphism of commutative Hopf algebras over a field is faithfully flat \cite[Ch.~14]{Wat79}. \lean{faithfullyFlat_of_injective} So every
+$O_j$ with $j\ge i$ is faithfully flat over $O_i$, and this passes to the directed union. In characteristic $0$ algebraic groups are smooth, so $O_i$ is
+integrally closed, and so is the union. A finitely generated ideal of $E$ is generated by elements of some $O_i$; it is the
+extension of an ideal of the noetherian ring $O_i$, hence finitely presented by flatness. For (c), let $x$ divide $yz$ in $E$. The elements $y$, $z$ and
+the quotient lie in some $O_j$ with $j\ge i$, where $x$ divides $y$ or $z$. In the same way $x$ is not a unit of $E$.
+\end{proof}
+
+\section{Factorisation}\label{sec:fact}
+
+\subsection{One-parameter subgroups and units}
+A derivation $D$ of a ring $C\supset\Q$ is \emph{locally nilpotent} if every element of $C$ is killed by a power of $D$. For a linear algebraic group $G$
+the left-invariant derivations of $\Oo(G)$ that are locally nilpotent are those given by homomorphisms $u\colon\Ga\to G$, by
+\[
+f(gu(t))=\sum_{i\ge0}\frac{t^i}{i!}(D^if)(g).
+\]
+We call them the \emph{nilpotent} derivations of $\Oo(G)$.
+
+\begin{lemma}\label{lem:lift}
+Let $\Oo(G)\to\Oo(G')$ be the comorphism of a surjective homomorphism. Every nilpotent derivation of $\Oo(G)$ is the restriction of a nilpotent
+derivation of $\Oo(G')$. \lean{exists_locNilp_lift}
+\end{lemma}
+
+\begin{proof}
+The homomorphism is smooth, so the tangent vector at the identity lifts to a tangent vector of $G'$. Its left-invariant derivation is locally finite. The
+nilpotent part of this derivation in the sense of Jordan is again left-invariant, and on $\Oo(G)$ it agrees with the given one.
+\end{proof}
+
+\begin{lemma}\label{lem:units}
+Let $G$ be connected.
+\begin{enumerate}
+\item[(a)] The elements of $\Oo(G)$ that are killed by all nilpotent derivations are the linear combinations of units.
+\lean{mem_invariants_iff}
+\item[(b)] An ideal of $\Oo(G)$ that is stable under all nilpotent derivations is generated by such elements.
+\lean{FlowStable.eq_map_comap}
+\item[(c)] $k[\Oo(G)^\times]$ is a unique factorisation domain. \lean{uniqueFactorizationMonoid_unitSpan}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) A locally nilpotent derivation of a domain of characteristic $0$ kills the units. Conversely, let $W$ be the space of functions killed
+by all nilpotent derivations. It is stable under right translations and under all left-invariant derivations. On $W$ these derivations
+have no nilpotent part, so they act on finite-dimensional stable subspaces by a Lie algebra of semisimple operators; such a Lie algebra is
+commutative, and it is diagonalisable. A common eigenvector of all left-invariant derivations is a multiple of a character of $G$, which is a unit.
+
+(b) Let $w$ lie in the ideal, and let $w_1,\dots,w_r$ be a basis of a finite-dimensional subspace of the ideal that contains $w$ and is stable under the
+nilpotent derivations. For $g_1,\dots,g_r\in G$ let $F$ be the determinant of the matrix of the left translates $w_i(g_jx)$. It is killed by the nilpotent
+derivations, because a nilpotent matrix has trace $0$. By Cramer's rule $F(x)w_i(x)=\sum_jN_j(x)w_i(g_jx)$, where $N_j$ is
+the determinant in which the $j$-th row of $F$ is replaced by $(w_1(x),\dots,w_r(x))$. The $N_j$ are killed as well, and they lie in the ideal. The functions $F$, for varying $g_1,\dots,g_r$, have no
+common zero, so $w$ lies in the ideal generated by the functions $N_j$.
+
+(c) The characters of $G$ form a free abelian group of finite rank and are linearly independent, so by (a) the ring is a ring of Laurent
+polynomials.
+\end{proof}
+
+A prime ideal of height one is \emph{toric} if it contains a non-zero element of the span of the units.
+
+\begin{lemma}\label{lem:toric}
+Let $P$ be a prime ideal of height one in $\Oo(G)$, $G$ connected.
+\begin{enumerate}
+\item[(a)] $P$ is toric if and only if it is stable under all nilpotent derivations, and then it is generated by one element of
+$k[\Oo(G)^\times]$. \lean{Toric.flowStable,FlowStable.toric,Toric.exists_eq_span}
+\item[(b)] If $P$ is not toric, there is a number $N$ such that, for every surjective homomorphism $G'\to G$ of connected groups, at most $N$
+prime ideals of $\Oo(G')$ are minimal over $P\Oo(G')$. \lean{exists_bound_minimalPrimes}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) If $u\in P$ is a non-zero combination of units, then $P$ is minimal over the ideal $(u)$, which is stable; in characteristic $0$ the minimal primes over a stable
+ideal are stable \cite{Sei67}. Conversely, let $P$ be stable and put $U=k[\Oo(G)^\times]$. By Lemma~\ref{lem:units}(b) $P$ is generated by $P\cap U$, which is therefore not zero. The ring $U$ is a
+Hopf subalgebra of $\Oo(G)$, so $\Oo(G)$ is flat over it, and by going down $P\cap U$ has height one. By Lemma~\ref{lem:units}(c) it is generated by one element.
+
+(b) By (a) some nilpotent derivation $D$ does not preserve $P$. Let $Y\subset G$ be the zero set of $P$ and $u$ the one-parameter subgroup of
+$D$. The map $Y\times\mathbb A^1\to G$, $(y,t)\mapsto yu(t)$, is dominant, because the closure of its image is irreducible, contains $Y$ and is not equal to $Y$. The two sides
+have the same dimension, so $L=k(Y\times\mathbb A^1)$ is a finite extension of $M=k(G)$. We show that $N=[L:M]$ has the required property.
+
+Let $\rho\colon G'\to G$ be given. By Lemma~\ref{lem:lift} $u$ lifts to a one-parameter subgroup $u'$ of $G'$, and
+\[
+\rho^{-1}(Y)\times\mathbb A^1\to G'\times_G(Y\times\mathbb A^1),\qquad (g,t)\mapsto(gu'(t),(\rho(g),t))
+\]
+is an isomorphism. Let $Q$ be an irreducible component of $\rho^{-1}(Y)$; these components are the zero sets of the minimal primes over $P\Oo(G')$. As $\rho$ is flat, $Q$ dominates $Y$, so $Q\times\mathbb A^1$ dominates
+$Y\times\mathbb A^1$. It also dominates $G'$, because the hypersurface $Q$ is not stable under $u'$; otherwise $Y$ would be stable under $u$. So the generic point of $Q\times\mathbb A^1$ is a prime ideal of $M'\otimes_ML$, where $M'=k(G')$, and different components give
+different prime ideals. The algebra $M'\otimes_ML$ has dimension $N$ over the field $M'$, hence at most $N$ prime ideals.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:B}}
+Let $E$ be a domain with a tower. We prove the assertions of the theorem for $E$.
+\lean{HopfTower.exists_toric_mul_nonToric,HopfTower.associated_of_mul_eq,HopfTower.nonToric_mul,HopfTower.mem_unitSpan_of_dvd,HopfTower.mul_dvd_of_nonToric,HopfTower.finite_divisors,HopfTower.exists_length_bound,HopfTower.exists_irreducible_factors}
+
+Since $O_i$ is noetherian and integrally closed, a non-zero element of it has an order at every prime of height one, almost all orders are zero, and $x$
+divides $y$ if and only if no order of $x$ exceeds that of $y$. The preimage of a reduced divisor under $G_j\to G_i$ is reduced,
+so orders do not change from $O_i$ to $O_j$. A prime of height one of $O_i$ that lies under a toric one is toric: the latter is stable under the nilpotent derivations, so by Lemma~\ref{lem:lift} the
+former is, and Lemma~\ref{lem:toric}(a) applies. It follows that $\eta\in O_i$ is non-toric in $E$ if and only if no toric prime of height one of $O_i$ contains it.
+
+\emph{(a) and (b).} Let $x\in O_i$. By Lemma~\ref{lem:toric}(a) each toric prime of height one that contains $x$ is generated by a combination of units. We
+divide by these generators, with multiplicity, and get $x=\theta\eta$. If $\theta\eta=\theta'\eta'$ are two such products, then at some level $\theta$ and
+$\theta'$ have the same orders at the toric primes. They have order zero at the others by the definition of a toric prime. So $\theta$ and $\theta'$ divide each other. The first half of (b) is clear from the
+description of non-toric elements. For the second half, let $\theta=xy\ne0$ lie in $k[E^\times]$, and write $x=\theta_1\eta_1$, $y=\theta_2\eta_2$. By uniqueness $\eta_1\eta_2$ is a unit, so $\eta_1$ is one and
+$x\in k[E^\times]$. In the same way one sees that $\eta s$ divides $y$ if a non-toric $\eta$ and a non-zero $s\in k[E^\times]$ do.
+
+\emph{(c).} Let $\eta\in O_i$ be non-toric. By Lemma~\ref{lem:toric}(b) the number of primes of height one of $O_j$ that contain $\eta$ is bounded for
+$j\ge i$. It does not decrease with $j$. So for some $j$ it is maximal, and we may take $i=j$: above $i$ the prime divisors $P_1,\dots,P_r$ of $\eta$ do not split. A divisor of
+$\eta$ in $E$ then has a well-defined vector of orders at $P_1,\dots,P_r$, bounded by that of $\eta$, and two divisors with the same vector
+divide each other. So there are finitely many divisors up to units. The sum of the orders of $\eta$ bounds the number of factors, and
+a factorisation into non-units with the largest number of factors has irreducible factors. \qed
+
+\section{Primes}\label{sec:primes}
+
+\begin{proposition}\label{prop:primeiff}
+Let $E$ have a tower. An element $\eta\in E$ is prime if and only if there is $i$ with $\eta\in O_i$ such that $\eta$ is prime in $O_j$ for
+every $j\ge i$. \lean{HopfTower.prime_iff}
+\end{proposition}
+
+\begin{proof}
+One direction is Proposition~\ref{prop:flat}(c). If $\eta$ is prime in $E$ and lies in $O_i$, then $\eta E\cap O_j=\eta O_j$ for $j\ge i$ by
+faithful flatness, so $\eta O_j$ is a prime ideal.
+\end{proof}
+
+It remains to see that a prime element of $\Oo(G)$ stays prime in the groups above $G$. This fails in general: on $\Gm$ the
+function $x-1$ is prime, and on the double cover $x=y^2$ it is $(y-1)(y+1)$. It holds for primes that some
+one-parameter subgroup moves linearly.
+
+\begin{proposition}\label{prop:slice}
+Let $G$ be a connected linear algebraic group, $f$ a prime element of $\Oo(G)$, and $D$ a nilpotent derivation of $\Oo(G)$ with $Df\ne0$ and $D^2f=0$. Then
+$f$ is a prime element of $\Oo(G')$ for every connected group $G'$ with a surjective homomorphism to $G$.
+\lean{prime_map_of_linear_flow}
+\end{proposition}
+
+\begin{proof}
+Put $C=\Oo(G')$ and $h=Df$. For $a\ne0$ let $\deg a$ be the largest $i$ with $D^ia\ne0$. As $\Oo(G)$ is a domain of characteristic $0$, we have
+$\deg(ab)=\deg a+\deg b$. Since $\deg h=0$ and $\deg f=1$, $f$ does not divide $h$. So $h$ is a non-zero-divisor modulo $f$ in $\Oo(G)$, and by flatness also in
+$C$. Lift $D$ to $C$ by Lemma~\ref{lem:lift}. Then
+\[
+\vartheta\colon C\to\Frac C,\qquad \vartheta(a)=\sum_{i\ge0}\frac{(-f/h)^i}{i!}D^i(a)
+\]
+is a ring homomorphism, and $\vartheta(f)=f-(f/h)h=0$. If $\vartheta(a)=0$, multiplication by a power of $h$ shows that $f$ divides $h^ma$ in
+$C$, hence $a$. So $fC$ is the kernel of $\vartheta$, a prime ideal.
+\end{proof}
+
+In the language of locally nilpotent derivations $f$ is a local slice, and the proposition is a short consequence of the slice theorem
+\cite[1.1(iii)]{Dai18}. We did not find it stated. We could not consult the book of Freudenburg \cite{Fre17}, where it might be found.
+
+\begin{proposition}\label{prop:linear}
+Let $E$ have a tower, let $H$ be one of the groups below, let $\Oo(H)\to O_i$ be an injective homomorphism of Hopf algebras for some $i$, and let $X$ be the
+image in $E$ of the generic matrix of $H$. Let $\xi\in k[E^\times]$.
+\begin{enumerate}
+\item[(a)] Let $H$ be $\SL_n$ or $\GL_n$ with $n\ge2$, or $\Sp_{2m}$ or $\Gm\cdot\Sp_{2m}$ with $m\ge1$. Then $\tr(AX)+\xi$ is a prime element of $E$ for every
+matrix $A\ne0$ over $k$. \lean{HopfTower.prime_linear_add,HopfTower.prime_linear_add_GL,HopfTower.prime_linear_add_Sp,HopfTower.prime_linear_add_GSp}
+\item[(b)] Let $H=\SO_n$, $n\ge4$, for the form $x^{\T}x$, and let $u,v\in k^n\setminus\{0\}$. Then $u^{\T}Xv+\xi$ is a prime element of $E$ if and only if
+we do not have $n=4$, $\xi=0$ and $u^{\T}u=v^{\T}v=0$ at the same time. \lean{HopfTower.prime_bilin_add_SO_iff}
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Let $O=\Oo(G')$ be a level above $O_i$ in which $\xi$ is a combination of units. The nilpotent derivations of $O$ kill $\xi$. We show that the given element $F$ is prime in
+$O$; as $O$ can be any sufficiently high level, $F$ is then prime in $E$. The proof of Proposition~\ref{prop:slice} shows the following. \emph{If $D$ is a nilpotent derivation of
+$O$ such that $h=DF$ is not zero and $Dh=0$, and if $h$ is a non-zero-divisor modulo $F$, then $F$ is prime in $O$.}
+
+\smallskip
+\emph{(a) for $\SL_n$, the case used below.} We begin with linear forms in one column. An affine-linear function in the entries with a linear part different from zero is prime in $\Oo(\SL_n)$. \lean{SL.prime_linear}
+Let $r\in k^n$ be non-zero and $\ell_q=\sum_pr_pX_{pq}$. For $q\ne j$ let $\varepsilon_{qj}$ be the elementary matrix. The nilpotent derivation given by $X\mapsto
+X\varepsilon_{qj}$ sends $\ell_j$ to $\ell_q\ne0$ and kills $\ell_q$. By Proposition~\ref{prop:slice} $\ell_j$ is prime in $O$, for every $j$.
+
+Let $F=\tr(AX)+\xi$. There is $j$ such that the $j$-th row $r$ of $A$ is not zero.
+Choose $q\ne j$, and let $D$ be the lift to $O$ of the derivation given by $X\mapsto X\varepsilon_{qj}$. Then
+\[
+DF=\tr(AX\varepsilon_{qj})=\sum_pr_pX_{pq}=\ell_q=:h\ne0,\qquad Dh=0,
+\]
+and $h$ is prime in $O$. Let $ha=Fb$. If $h$ divides $b$, then $F$
+divides $a$. Otherwise $h$ divides $F$. We exclude this. Take $g\in\SL_n(k)$ with columns $g_1,\dots,g_n$ such that $r\cdot g_q=0$ and $r\cdot g_j\ne0$. Multiply $g_q$ by $s\in k^\times$ and $g_j$
+by $s^{-1}$. Then $h$ stays zero, and $\tr(Ag)$ is $c_0+c_1s+(r\cdot g_j)s^{-1}$ with constants $c_0,c_1$. All these matrices are products of elements of one-parameter subgroups, which lift to
+$G'$, and $\xi$ is constant along the lifts. So there are points of $G'$ over them at which $\xi$ has its value at the identity. At some of these points $F\ne0$ while $h=0$.
+
+\emph{(a) for the other groups.} On $\GL_n$ the same proof works, because $\Oo(\GL_n)$ is a localisation of a polynomial ring in which non-zero linear forms are prime. For $\Sp_{2m}$ and $\Gm\cdot\Sp_{2m}$, the
+group of symplectic similitudes, one takes for $D$ the derivation of a long root of $\Sp_{2m}$. Then $h$ is again a non-zero linear form in the entries of one column. It is prime, since the map that
+sends a matrix to this column is a smooth map onto $k^{2m}\setminus\{0\}$ with connected fibres, and it stays prime by Proposition~\ref{prop:slice}. The points with $h=0$ and $F\ne0$ are found in $\Sp_{2m}$ as above, with a
+torus of a symplectic plane.
+
+\smallskip
+\emph{(b).} Write $x\cdot y=x^{\T}y$ and $L_w=u^{\T}Xw$ for $w\in k^n$. As $X^{\T}u$ is nowhere zero, the functions $L_w$ have no common zero. For $t,a\in k^n$ with $t\cdot t=a\cdot t=0$ the matrix $ta^{\T}-at^{\T}$ is
+nilpotent, and $X\mapsto X(ta^{\T}-at^{\T})$ gives a nilpotent derivation $D_{a,t}$ with
+\begin{equation}\label{eq:Dat}
+D_{a,t}L_w=(a\cdot w)L_t-(t\cdot w)L_a .
+\end{equation}
+For $G,c\in O$ with $G\ne0$ let $\mathfrak c(G,c)$ be the radical of the ideal of all $x\in O$ such that $G$ divides $xc$. The minimal primes over this ideal are associated primes of $O/GO$, of which there are finitely many. If
+a nilpotent derivation kills $G$, its one-parameter group permutes them, hence preserves each, so the derivation maps $\mathfrak c(G,c)$ to itself.
+
+Let $z,z',s\in k^n$ be such that $z\cdot z=z'\cdot z'=0$, $z\cdot z'=1$, $s\cdot z=s\cdot z'=0$ and $s\cdot s\ne0$. \emph{If $D_{a,z'}G=0$ for all $a$ orthogonal to $z'$, and $L_z\in\mathfrak c(G,c)$, then $G$ divides $c$.} For the
+$w$ with $L_w\in\mathfrak c(G,c)$ form a subspace that contains $z$, and by \eqref{eq:Dat} it contains $(a\cdot w)z'-(z'\cdot w)a$ with $w$, if $a\cdot z'=0$. With $w=z$ and $a$ orthogonal to $z$ and $z'$ we get $a$; with $a=w=s$ we
+get $z'$. So the subspace is $k^n$. Then $\mathfrak c(G,c)=O$, and $G$ divides $c$. This has two consequences for $L_z$, which is not zero:
+\begin{enumerate}
+\item[(i)] if $L_z$ divides $L_{z'}c$, it divides $c$: take $G=L_z$ and exchange $z$ and $z'$;
+\item[(ii)] if $\xi\ne0$ and $L_z$ divides $\xi c$, it divides $c$: if $\xi c=L_zy$, then $L_z\in\mathfrak c(\xi,y)$, so $\xi$ divides $y$.
+\end{enumerate}
+
+Let $F=L_v+\xi$, and assume that we are not in the exceptional case. If $n=4$, $\xi=0$ and $v\cdot v=0$, then $u\cdot u\ne0$, and we exchange $u$ and $v$ by means of the automorphism $g\mapsto g^{-1}$ of the varieties
+$G'$ and $\SO_n$. So we may assume that $n\ge5$ or $v\cdot v\ne0$ or $\xi\ne0$. If $n\ge5$ or $v\cdot v\ne0$, the space $v^\perp$ contains a non-degenerate subspace of dimension $3$, and we choose $z,z',s$ in it. If $n=4$ and $v\cdot v=0$, we choose a
+hyperbolic pair $z,z'$ in $v^\perp$ and $s$ orthogonal to it. Let $a\cdot z=0$ and $a\cdot v=1$. For $D=D_{a,z}$ we have $DF=L_z=:h$ and $Dh=0$. Suppose that $F$ divides $hc$. Then $L_z\in\mathfrak c(F,c)$.
+
+In the first case $D_{s,z'}$ kills $F$ and maps $L_z$ to $-L_s$ and $L_s$ to $(s\cdot s)L_{z'}$. So a power $H$ of $L_{z'}$ satisfies $F\mid Hc$. In the second case $\xi\ne0$, and $D_{z',v}$ kills $F$ and maps $L_z$ to $L_v$. So $L_v$ and
+$\xi=F-L_v$ lie in $\mathfrak c(F,c)$, and a power $H$ of $\xi$ satisfies $F\mid Hc$. Let $hc=Fb$ and $Hc=Fb'$. Then $Hb=hb'$, and by (i) or (ii) $h$ divides $b$. So $F$ divides $c$, as required.
+
+\emph{The exception.} Let $n=4$, $\xi=0$ and $u\cdot u=v\cdot v=0$. Choose $a$ with $a\cdot a=0$ and $a\cdot v=1$, and a hyperbolic pair $z,z'$ orthogonal to $v$ and $a$. The vector $X^{\T}u$ is isotropic, and expanding it in the basis $v,a,z,z'$ we get
+\[
+L_vL_a=-L_zL_{z'} .
+\]
+As $X$ runs through $\SO_4$, the vector $X^{\T}u$ runs through all isotropic vectors different from zero. If it is $z'$, then $L_v=0$ and $L_z=1$; if it is $z$, then $L_v=0$ and $L_{z'}=1$. So $L_v$ divides
+$L_zL_{z'}$ but neither factor, in $O_i$ and by Proposition~\ref{prop:flat}(a) in $E$.
+\end{proof}
+
+\section{The ring of values of \texorpdfstring{$E$}{E}-functions}\label{sec:evalues}
+
+\subsection{Frames}
+Let $F$ be a square matrix of $E$-functions, $B$ a matrix over $\Qbar[z,z^{-1}]$ and $M$ a constant matrix over $\Qbar$ with rational eigenvalues such that
+$zF'=BF-FM$ and $\det F(1)\ne0$. We call $(F,B,M)$ a \emph{frame}. Then $Y=F(z)z^M$ is a fundamental matrix of $zY'=BY$. We use two
+theorems.
+
+\begin{theorem}[André]\label{thm:andre}
+For any two $E$-functions $f$, $g$ there is a frame such that $f$ and $g$ are entries of vector solutions, with $E$-functions as entries, of the equation $zy'=By$.
+\lean{StrictEUnit.actualStrictE_commonArithmeticFrameAvailability}
+\end{theorem}
+
+\begin{theorem}[Beukers]\label{thm:beukers}
+Let $f_1,\dots,f_n$ be $E$-functions such that the vector $f=(f_1,\dots,f_n)$ satisfies $f'=Af$ with a matrix $A$ over $\Qbar[z,z^{-1}]$. If $P\in\Qbar[X_1,\dots,X_n]$
+and $P(f(1))=0$, there is $Q\in\Qbar[z,X_1,\dots,X_n]$ with $Q(1,X)=P$ and $Q(z,f(z))=0$ for all $z$. \lean{StrictEUnit.strictELaurentRelationLifting}
+\end{theorem}
+
+Lean proofs of both are in \cite{Hats26}; we take their exact form from there. The originals are \cite{And00} and \cite{Beu06}.
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}]
+Let $(F,B,M)$ be a frame. We first show that $\det F(1)^{-1}\in\E$. The function $\delta=\det F$ is an $E$-function, and $z\delta'=\tr(B-M)\,\delta$. So $\delta$ has no zero except possibly $0$, and
+$z\delta'/\delta$ is a polynomial. An $E$-function has order of growth at most $1$, so $\delta=cz^me^{\beta z}$ with an integer $m\ge0$ and algebraic $c\ne0$ and $\beta$. Hence $\delta(1)^{-1}=c^{-1}e^{-\beta}\in\E$. \lean{Frame.RamFrame.det_value_inv_mem}
+
+Choose $N\ge1$ such that $NM$ has integral eigenvalues, put $z=t^N$ and $\ell=\log z$, and let $\mathcal B=k[t,t^{-1}][\ell]$ with the derivation
+$z\,d/dz$. This ring has no differential ideals except $0$ and $\mathcal B$, and the entries of $z^M$ and $z^{-M}$ lie in it. Let $R$ be the algebra generated over $\mathcal B$ by the entries of $Y$ and by $\det Y^{-1}$. It is contained in the field
+$k((t))(\ell)$, whose constants are in $k$. So $R$ is a Picard--Vessiot algebra. The
+constants $\mathcal H$ of $R\otimes_{\mathcal B}R$ form a Hopf algebra, the coordinate ring of the differential Galois group, $\operatorname{Spec}R$ is a torsor under this group over
+$\mathcal B$, and $R$ is faithfully flat over $\mathcal B$ \cite[2.3, 2.4]{And14}.
+
+The kernel of the evaluation $R\to\C$ at $t=1$, $\ell=0$ is generated by $t-1$ and $\ell$. For, modulo these two elements, every element of $R$ is of the form $\delta^{-m}P(F)$ with a polynomial $P$ over $k$. If its value is $0$, then
+$P(F(1))=0$, and Theorem~\ref{thm:beukers}, applied to the entries of $F$, gives $Q$ with $Q(1,X)=P$ and $Q(z,F)=0$. So $P(F)=Q(1,F)-Q(z,F)$ is divisible by $z-1$ in $R$. Hence the ring of values
+$k[F(1),\det F(1)^{-1}]\subset\E$ is the coordinate ring of a fibre of the torsor. As $k$ is algebraically closed, the fibre has a rational point, and the choice of such a point
+identifies the ring with $\mathcal H$. If $C$ is the value of $Y$ at the point and $Z=(Y\otimes1)^{-1}(1\otimes Y)$ is the generic matrix of the group, then
+\begin{equation}\label{eq:CZ}
+F(1)=CZ,\qquad C\in\GL_n(k).
+\end{equation}
+There are countably many $E$-functions. The direct sum of two frames is a frame, and the inclusion of the smaller ring is the comorphism of a surjective
+homomorphism of groups. An element of $\E$ is the value $f(\alpha)$ of an $E$-function, hence the value at $1$ of the $E$-function $f(\alpha z)$. By
+Theorem~\ref{thm:andre} this function is an entry of a solution $y$ of the equation of a frame, so $y=F(z)z^Mc$ with $c\in\C^n$, and $y(1)=F(1)c$. The entries of $c=z^{-M}F^{-1}y$ are constants in $k((t))[\ell]$, so they are algebraic. So $\E$ is the union of an increasing sequence of rings as
+above, with rational points that can be chosen one after another in a compatible way. This is (a). The groups are connected because $\E$ is a domain. Parts (b) and (c) are
+Proposition~\ref{prop:flat}(b).
+\end{proof}
+
+The proof shows more: the group of any given frame can be made a level of the tower. \lean{Paper.frame_level}
+
+\subsection{Bessel's equation}
+For $\alpha\in\Qbar$, $\alpha\ne0$, let
+\[
+F_\alpha(z)=\begin{pmatrix}J_0(\alpha z)&g(\alpha z)\\ \alpha zJ_0'(\alpha z)&J_0(\alpha z)+\alpha zg'(\alpha z)\end{pmatrix},\quad
+B_\alpha=\begin{pmatrix}0&1\\-\alpha^2z^2&0\end{pmatrix},\quad M=\begin{pmatrix}0&1\\0&0\end{pmatrix},
+\]
+where $g(z)=\sum_{m\ge1}(-1)^{m+1}H_m(z/2)^{2m}/m!^2$ and $H_m=1+\frac12+\dots+\frac1m$. Then $J_0(z)\log z+g(z)$ is a second solution of Bessel's equation
+of order $0$, and $F_\alpha$ is a frame with $\det F_\alpha=1$. \lean{Bessel.besselFrame,Bessel.det_besselFrame}
+
+\begin{proposition}\label{prop:sl2}
+The differential Galois group of this frame is $\SL_2$, with $Z$ as its generic matrix. \lean{Paper.bessel_group}
+\end{proposition}
+
+\begin{proof}
+Here $N=1$, and the group is taken over $k[t^{\pm1}][\ell]$. Since $\det F_\alpha=1$, it is a closed subgroup of $\SL_2$, and it is connected by the proof of Theorem~\ref{thm:A}. If it is not $\SL_2$, its Lie algebra has a common eigenvector in $k^2$.
+\lean{Bessel.injective_or_exists_eigenvector} This gives a solution $y\ne0$ of the equation such that $w=(z\,dy/dz)/y$ is fixed by the group, so it lies in $k(z)(\ell)$. Now $w$ satisfies the Riccati equation
+\[
+z\frac{dw}{dz}+w^2+\alpha^2z^2=0 .
+\]
+This has no solution in $k(z)(\ell)$. \lean{Bessel.riccati_no_solution} Suppose that there is one, and expand it in $k(z)((\ell^{-1}))$. The derivation does not raise the degree in $\ell$, so comparison of the highest powers of $\ell$ shows that $w$ has degree at most $0$,
+and its constant term is a solution in $k(z)$. We call it $w$ again. A pole of $w$ at a point $z_i\ne0$ is simple with residue $z_i$. At $0$ there is no pole, and $w(0)=0$. So
+\[
+w=p+\sum_{i=1}^d\frac{z}{z-z_i},\qquad p\in k[z],\ p(0)=0 .
+\]
+At infinity the equation gives $w=\gamma z+w_0+O(z^{-1})$ with $\gamma^2=-\alpha^2$, and the coefficient of $z$ in it is $\gamma(1+2w_0)=0$. So $w_0=-\frac12$. But the formula for $w$ gives $w_0=d\ge0$, a contradiction.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:C}]
+Take a tower for $\E$ in which the group of the frame $F_\alpha$ is a level. By Proposition~\ref{prop:sl2} this level is $\Oo(\SL_2)$ with generic matrix
+$Z$, and $F_\alpha(1)=CZ$ by \eqref{eq:CZ}. The number $aJ_0(\alpha)+bJ_0'(\alpha)$ is $\tr(A'F_\alpha(1))$ with
+$A'=\begin{pmatrix}a&b\alpha^{-1}\\0&0\end{pmatrix}\ne0$, so it is $\tr(AZ)$ with $A=A'C\ne0$, and (a) is
+Proposition~\ref{prop:linear}(a). The numbers $c_je^{\beta_j}$ with $c_j\ne0$ are units of $\E$, with inverse $c_j^{-1}e^{-\beta_j}$, so exponential sums lie in $k[\E^\times]$. Part (b) is a special case.
+\end{proof}
+
+The same argument shows that every non-trivial $\Qbar$-linear combination of the four entries of $F_\alpha(1)$, plus an exponential sum, is a
+prime element of $\E$. \lean{Paper.prime_bessel_entries}
+
+\section{The formal proof}\label{sec:lean}
+
+\subsection*{What to read}
+The statements about $\E$ are collected in the files \texttt{EValues/Paper.lean} and \texttt{EValues/PaperUnits.lean}. For Theorems~\ref{thm:A}, \ref{thm:units}, \ref{thm:B}
+and~\ref{thm:C} one needs these definitions besides those of Mathlib:
+\begin{itemize}
+\item \texttt{IsStrictEFunction}, with \texttt{HasAlgebraicPolynomialODE} and \texttt{HasStrictEArithmetic}, in the library's file
+\texttt{StrictEFunctionDefinitions}, and \texttt{strictEValueAlgebra}, whose elements are the values of these functions at algebraic points
+\lean{Paper.mem_ring};
+\item \texttt{HopfTower}, \texttt{unitSpan} and \texttt{NonToric}, in the files \texttt{EValues/Tower/Basic} and
+\texttt{EValues/Toric/Defs};
+\item \texttt{Bessel.J0}, which is defined by the usual power series \lean{Paper.J0_eq}.
+\end{itemize}
+In all, these theorems rest on six definitions of the library, in two files that we did not change. Theorems~\ref{thm:andre} and~\ref{thm:beukers} rest on eleven more;
+where we adapted these, only the way Mathlib's notions are written is different. The other statements need more. Proposition~\ref{prop:linear} uses the coordinate rings of the classical groups, some of which come from TauCeti \cite{TC}, and
+Proposition~\ref{prop:sl2} the construction of the differential Galois group, with about a hundred further definitions.
+
+\subsection*{Where the files are}
+\repository
+
+\subsection*{What was checked}
+The files use Lean~4.37.0 and the corresponding versions of Mathlib, TauCeti \cite{TC} and formal-papers \cite{FP}. The files written for this
+paper and the modules of the library contain no \texttt{sorry} and declare no axiom, and Lean reports for each theorem cited here the axioms \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound} only.
+The proof has been checked by Lean's own kernel. All the theorems cited in this paper, with
+everything they depend on, were also exported and checked by nanoda \cite{Nan}, a type checker written independently of Lean's kernel. It accepted
+133,265 declarations and found the same three axioms.
+
+\subsection*{The library}
+Hatsuwr's library \cite{Hats26}, published under the Apache License 2.0, was written for Lean~4.19. We carried the 983 modules that are needed here over to Lean~4.37. Of these, 557 needed changes in the code, and in 103 more only
+the list of imports differs; the first line of each of these files says so. All 983 modules were compiled with Lean~4.37.0, and a module was accepted only if all the modules below it had been.
+
+\subsection*{What the formal proof changed}
+An earlier version of the proofs in Sections~\ref{sec:fact} and~\ref{sec:primes}, on paper, used the finiteness of
+fundamental groups, Popov's theorem on Picard groups and Rosenlicht's theorem on units. None of the three is needed here.
+
+\section{Use of AI}\label{sec:ai}
+The mathematics, the Lean files and the text of this paper were written by Claude (Anthropic), an AI system, in sessions directed by the author; the author did not write
+the mathematics. The library \cite{Hats26} was, according to its documentation, developed by an AI assistant powered by OpenAI, and TauCeti is written by AI systems as well.
+
+Two referees have read a first version of this paper together with the Lean files. Both were new sessions of Claude that did not know our opinion of the paper. They compared every numbered statement with its Lean theorem and
+found no difference in content. They found gaps in the written proofs, two wrong sentences about what the statements rest on, and missing references; all of this has been corrected, but the referees have not read the
+corrected version. No human referee has read the paper. What supports the theorems is the formal proof, together with a comparison of
+the statements by the reader. The literature search was short. It covers the references below and does not replace the judgement of a specialist.
+
+\begin{thebibliography}{99}
+
+\bibitem{AAZ92} D.~D.~Anderson, D.~F.~Anderson, M.~Zafrullah, \emph{Factorization in integral domains, II}, J. Algebra 152 (1992), no.~1,
+78--93.
+
+\bibitem{And00} Y.~André, \emph{Séries Gevrey de type arithmétique I. Théorèmes de pureté et de dualité},
+Ann. of Math. (2) 151 (2000), no.~2, 705--740.
+
+\bibitem{And14} Y.~André, \emph{Solution algebras of differential equations and quasi-homogeneous varieties: a new
+differential Galois correspondence}, Ann. Sci. Éc. Norm. Supér. (4) 47 (2014), no.~2, 449--467.
+
+\bibitem{Nan} C.~Bailey, \emph{nanoda\_lib}, type checker for Lean~4, version 0.4.31, \url{https://github.com/ammkrn/nanoda_lib}.
+
+\bibitem{Beu06} F.~Beukers, \emph{A refined version of the Siegel--Shidlovskii theorem}, Ann. of Math. (2) 163
+(2006), no.~1, 369--379.
+
+\bibitem{Dai18} D.~Daigle, \emph{Locally nilpotent derivations and the structure of rings}, preprint (2018),
+arXiv:1806.10742.
+
+\bibitem{DG25} J.~Du, F.~Gotti, \emph{An unrestricted notion of the finite factorization property}, preprint (2025), arXiv:2511.00691.
+
+\bibitem{FR26} S.~Fischler, T.~Rivoal, \emph{The ring of values of $E$-functions is not a field}, preprint (2026),
+arXiv:2610.16603v1.
+
+\bibitem{LF26} N.~Fraccaro, D.~LaPierre, \emph{Units in the ring of values of Siegel $E$-functions in the broad sense}, preprint (2026),
+hexagon:2611.01208v2.
+
+\bibitem{Fre17} G.~Freudenburg, \emph{Algebraic Theory of Locally Nilpotent Derivations}, second edition, Encyclopaedia of
+Mathematical Sciences 136, Springer, Berlin, 2017.
+
+\bibitem{FP} Google DeepMind, \emph{formal-papers}, Lean library,
+\url{https://github.com/google-deepmind/formal-papers} (2026).
+
+\bibitem{Hats26} Hatsuwr, \emph{strict-e-unit-classification}, version 1.0.2, Lean development (2026; unrefereed),
+\url{https://github.com/Hatsuwr/strict-e-unit-classification}, commit \texttt{340c743}.
+
+\bibitem{Ritt27} J.~F.~Ritt, \emph{A factorization theory for functions $\sum_{i=1}^na_ie^{\alpha_ix}$}, Trans. Amer. Math. Soc. 29 (1927), no.~3,
+584--596.
+
+\bibitem{RR15} T.~Rivoal, J.~Roques, \emph{$E$-functions of order 2 and units of $E$-values}, preprint (2015),
+\url{http://rivoal.perso.math.cnrs.fr/articles/unitse.pdf}.
+
+\bibitem{Sei67} A.~Seidenberg, \emph{Differential ideals in rings of finitely generated type}, Amer. J. Math. 89 (1967), 22--42.
+
+\bibitem{TC} The TauCeti Project, \emph{TauCeti}, Lean library, \url{https://github.com/TauCetiProject/TauCeti} (2026).
+
+\bibitem{Wat79} W.~C.~Waterhouse, \emph{Introduction to affine group schemes}, Graduate Texts in Mathematics 66, Springer, New York, 1979.
+
+\end{thebibliography}
+
+\end{document}

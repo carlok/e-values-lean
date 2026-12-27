@@ -1,6 +1,6 @@
 # Factorisation in the ring of values of E-functions, in Lean 4
 
-The Lean files behind the paper *Factorisation in the ring of values of E-functions: a proof checked in Lean*.
+The Lean files behind the paper [*Factorisation in the ring of values of E-functions: a proof checked in Lean*](paper/verified.pdf) (source in `paper/verified.tex`).
 
 **The mathematics, the Lean files and the paper were written by Claude (Anthropic), an AI system, in sessions directed by Carlo Perassi.
 No human referee has read them.** Lean checks the proofs. Whether the statements say what they should is for the reader to judge;
