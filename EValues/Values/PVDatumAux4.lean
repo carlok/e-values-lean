@@ -8,7 +8,7 @@ Coassociativity and counit law of the coaction `r ↦ e⁻¹ (1 ⊗ r)`, for the
 counit of `StrictEUnit.pvConstantHopfAlgebra`.
 
 The proof of `coaction_coassoc` is adapted from the module `CandidateActionCoassociativity` of the
-strict E-value library by Hatsuwr (Apache License 2.0; see `port/NOTICE`), modified by Claude
+strict E-value library by Hatsuwr (Apache License 2.0; see `StrictEUnit/NOTICE`), modified by Claude
 (Anthropic).
 -/
 
